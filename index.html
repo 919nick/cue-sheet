@@ -60,14 +60,20 @@ let sheetState='peek',dragY=null,dragged=false,suppressClick=false;
 function setSheet(s){sheetState=s;const sh=$('sh');sh.classList.toggle('full',s==='full');sh.classList.toggle('min',s==='min');setTimeout(()=>map.invalidateSize(),250)}
 function toggleSheet(){if(suppressClick){suppressClick=false;return}setSheet(sheetState==='min'?'peek':sheetState==='full'?'peek':'full')}
 (function(){const g=$('grab');
- g.addEventListener('pointerdown',e=>{dragY=e.clientY;dragged=false});
- g.addEventListener('pointermove',e=>{if(dragY==null)return;if(Math.abs(e.clientY-dragY)>10)dragged=true});
- g.addEventListener('pointerup',e=>{if(dragY==null)return;const dy=e.clientY-dragY;dragY=null;
+ function down(y){dragY=y;dragged=false}
+ function move(y){if(dragY==null)return;if(Math.abs(y-dragY)>10)dragged=true}
+ function up(y){if(dragY==null)return;const dy=y-dragY;dragY=null;
    if(dragged){suppressClick=true;
      if(dy>40)setSheet(sheetState==='full'?'peek':'min');
      else if(dy<-40)setSheet(sheetState==='min'?'peek':'full');}
- });
+ }
+ g.addEventListener('pointerdown',e=>down(e.clientY));
+ g.addEventListener('pointermove',e=>move(e.clientY));
+ g.addEventListener('pointerup',e=>up(e.clientY));
  g.addEventListener('pointercancel',()=>{dragY=null});
+ g.addEventListener('mousedown',e=>{if(dragY==null)down(e.clientY)});
+ g.addEventListener('mousemove',e=>move(e.clientY));
+ g.addEventListener('mouseup',e=>up(e.clientY));
 })();
 
 // ---- map
