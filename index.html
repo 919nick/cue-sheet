@@ -67,13 +67,13 @@ function toggleSheet(){if(suppressClick){suppressClick=false;return}setSheet(she
      if(dy>40)setSheet(sheetState==='full'?'peek':'min');
      else if(dy<-40)setSheet(sheetState==='min'?'peek':'full');}
  }
- g.addEventListener('pointerdown',e=>down(e.clientY));
+ g.addEventListener('pointerdown',e=>{down(e.clientY);try{g.setPointerCapture(e.pointerId)}catch(err){}});
  g.addEventListener('pointermove',e=>move(e.clientY));
  g.addEventListener('pointerup',e=>up(e.clientY));
  g.addEventListener('pointercancel',()=>{dragY=null});
  g.addEventListener('mousedown',e=>{if(dragY==null)down(e.clientY)});
- g.addEventListener('mousemove',e=>move(e.clientY));
- g.addEventListener('mouseup',e=>up(e.clientY));
+ window.addEventListener('mousemove',e=>move(e.clientY));
+ window.addEventListener('mouseup',e=>up(e.clientY));
 })();
 
 // ---- map
