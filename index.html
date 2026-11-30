@@ -20,6 +20,9 @@ button,.btn{font:inherit;border:0;border-radius:10px;padding:9px 13px;min-height
 button:disabled{opacity:.35}
 .pri{background:var(--hi);color:var(--ink);font-weight:650}
 main{flex:1;position:relative;min-height:0}#map{position:absolute;inset:0}
+#locB{position:absolute;top:12px;right:12px;z-index:900;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink);font-size:20px;box-shadow:0 2px 8px #0005;padding:0;min-height:44px}
+.wpin{background:none;border:0}
+.wpin b{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--hi);color:var(--ink);border:2px solid #fff;font-size:13px;font-weight:700;box-shadow:0 1px 4px #0006}
 .sheet{position:absolute;left:0;right:0;bottom:0;height:42%;background:var(--paper);border-radius:16px 16px 0 0;display:flex;flex-direction:column;z-index:800;box-shadow:0 -4px 16px #0005;transition:height .2s}
 .sheet.full{height:90%}
 .grab{background:none;color:var(--ink);font-weight:650;width:100%;border-radius:16px 16px 0 0;flex:none}
@@ -27,36 +30,28 @@ main{flex:1;position:relative;min-height:0}#map{position:absolute;inset:0}
 #list{flex:1;overflow-y:auto;padding:0 10px calc(env(safe-area-inset-bottom) + 12px);-webkit-overflow-scrolling:touch}
 .empty{text-align:center;color:var(--mut);padding:18px 10px}.empty .btn{margin-top:12px}
 .cue{background:#fff;border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:10px;margin-bottom:7px}
-.cue.chk{border-left-color:#d6336c}.cue.end{border-left-color:#1f9d55}
 .row{display:grid;grid-template-columns:58px 1fr 18px;gap:8px;padding:10px;align-items:start}
 .mi{font:700 17px ui-monospace,Menlo,monospace;text-align:right}.mi small{display:block;font:11px ui-monospace,Menlo,monospace;color:var(--mut)}
-.sub{font-size:12px;color:var(--mut)}.nt{font-size:12px;color:#8a5a00}
-.ed{padding:0 10px 10px;display:grid;gap:7px}
-.ed input,.ed select{font:inherit;width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
-.ed .b{display:flex;gap:7px}.ed .b button{flex:1;background:#12161a14;color:var(--ink);min-height:38px;padding:6px;font-size:13px}
+.sub{font-size:12px;color:var(--mut)}
 #m{position:fixed;inset:0;background:#000a;z-index:2000;display:flex;align-items:flex-end}#m[hidden]{display:none}
 #m>div{background:var(--paper);width:100%;border-radius:16px 16px 0 0;padding:16px 14px calc(env(safe-area-inset-bottom) + 16px);display:grid;gap:9px;max-height:85%;overflow-y:auto}
 #m h2{margin:0;font-size:17px}#m .btn,#m button{background:#12161a14;color:var(--ink);width:100%}#m .pri{background:var(--hi)}
 .mut{color:var(--mut);margin:0;font-size:13px}.rt{display:flex;gap:8px;align-items:center}.rt span{flex:1}.rt button{width:auto;min-height:36px}
 .pop .btn{display:flex;margin-top:8px;background:var(--ink);color:#fff;min-height:38px;border-radius:8px;width:100%}.pop .pri{background:var(--hi);color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);background:var(--ink);color:#fff;border:1px solid #fff4;padding:9px 16px;border-radius:99px;z-index:3000;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}.toast.on{opacity:1}
-#ps{display:none}
-@media print{body>*{display:none!important}body{overflow:visible;background:#fff}#ps{display:block!important;white-space:pre;color:#000;font:12pt/1.3 'Courier New',monospace}@page{margin:.5in}}
 </style></head><body>
 <header><h1 id="ttl">Cue Sheet</h1><button onclick="routesM()">Routes</button><button class="pri" onclick="$('f').click()">Open GPX</button><input type="file" id="f" hidden onchange="loadFile(this.files[0]);this.value=''"></header>
-<main><div id="map"></div>
+<main><div id="map"></div><button id="locB" onclick="locateMe()" aria-label="Show my location">◎</button>
 <div class="sheet" id="sh"><button class="grab" id="grab" onclick="toggleSheet()">No route loaded</button>
-<div class="tools"><button id="matchB" class="pri" onclick="runMatch()" disabled>Build cues</button><button id="undoB" onclick="undo()" disabled>Undo</button><button id="sendB" onclick="sendM()" disabled>Share</button></div>
-<div id="list"><div class="empty">Open a GPX file from the Files app to begin.<br><button class="pri" onclick="$('f').click()">Open GPX</button></div></div></div></main>
-<div id="m" hidden onclick="if(event.target===this)closeM()"><div id="mi"></div></div><pre id="ps"></pre><div class="toast" id="t"></div>
+<div class="tools"><button id="routeB" class="pri" onclick="routeLinks()" disabled>Apple Maps route</button></div>
+<div id="list"><div class="empty">Open a GPX file from the Files app to begin.<br>Waypoints become your Apple Maps stops.<br><button class="pri" onclick="$('f').click()">Open GPX</button></div></div></div></main>
+<div id="m" hidden onclick="if(event.target===this)closeM()"><div id="mi"></div></div><div class="toast" id="t"></div>
 <script>
 'use strict';
 const R=6371000,MI=1609.344,rad=d=>d*Math.PI/180,$=id=>document.getElementById(id),KEY='cs.routes';
 const hav=(a,b)=>{const x=rad(b.lat-a.lat),y=rad(b.lon-a.lon),h=Math.sin(x/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-let name='',raw=[],wpts=[],geom=[],cum=[],mans=[],cues=[],undos=[],map,lineL,markL,pinL,tick=false,tt;
-const TURN={depart:'START',arrive:'END',left:'LEFT',right:'RIGHT','sharp-left':'SHARP L','sharp-right':'SHARP R','slight-left':'SLIGHT L','slight-right':'SLIGHT R',straight:'STRAIGHT','keep-left':'KEEP L','keep-right':'KEEP R',ramp:'RAMP',exit:'EXIT',merge:'MERGE',roundabout:'ROUNDABT',uturn:'U-TURN'};
-const VT={1:'depart',2:'depart',3:'depart',4:'arrive',5:'arrive',6:'arrive',9:'slight-right',10:'right',11:'sharp-right',12:'uturn',13:'uturn',14:'sharp-left',15:'left',16:'slight-left',17:'ramp',18:'ramp',19:'ramp',20:'exit',21:'exit',22:'straight',23:'keep-right',24:'keep-left',25:'merge',26:'roundabout',28:'ramp',29:'exit',37:'merge',38:'merge'};
+let name='',raw=[],wpts=[],geom=[],cum=[],map,lineL,markL,pinL,wptMarks=[],locDot,locRing,wantCenter=false,tt;
 function say(m){const t=$('t');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 function modal(h){$('mi').innerHTML=h;$('m').hidden=false}function closeM(){$('m').hidden=true}
 function toggleSheet(){$('sh').classList.toggle('full');setTimeout(()=>map.invalidateSize(),250)}
@@ -79,73 +74,50 @@ function snapTap(ll){
 }
 const aLink=(lat,lon)=>'https://maps.apple.com/?daddr='+lat.toFixed(6)+','+lon.toFixed(6)+'&dirflg=d';
 function drawLine(){if(lineL)lineL.remove();lineL=L.polyline(geom.map(p=>[p.lat,p.lon]),{color:'#ff3d00',weight:5,opacity:.9}).addTo(map);map.fitBounds(lineL.getBounds(),{padding:[24,24]})}
-function drawMarks(){if(markL)markL.remove();markL=L.layerGroup().addTo(map);
-  cues.forEach((c,i)=>L.circleMarker([c.lat,c.lon],{radius:7,color:'#fff',fillColor:c.flag?'#d6336c':'#12161a',fillOpacity:1,weight:2}).on('click',e=>{L.DomEvent.stopPropagation(e);openCue(i,true)}).addTo(markL))}
+function drawWpts(){
+  if(markL)markL.remove();
+  markL=L.layerGroup().addTo(map);wptMarks=[];
+  wpts.forEach((w,i)=>{
+    const m=L.marker([w.lat,w.lon],{icon:L.divIcon({className:'wpin',html:'<b>'+(i+1)+'</b>',iconSize:[28,28],iconAnchor:[14,14]})}).addTo(markL);
+    m.bindPopup('<div class="pop"><b>'+(i+1)+'. '+esc(w.name||'Waypoint '+(i+1))+'</b><br><span class="mut">Mile '+(w.cum/MI).toFixed(1)+'</span><a class="btn pri" href="'+aLink(w.lat,w.lon)+'">Navigate here in Apple Maps</a><button class="btn" onclick="routeLinks(['+w.lat+','+w.lon+'],'+w.cum+')">Route from here</button></div>',{closeButton:false});
+    wptMarks.push(m);
+  });
+}
 function setLine(pts){geom=pts;cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+hav(pts[i-1],pts[i]));drawLine();wCum()}
 function wCum(){wpts.forEach(w=>{let b=1e18,bi=0;geom.forEach((p,i)=>{const d=hav(p,w);if(d<b){b=d;bi=i}});w.cum=cum[bi]||0})}
+
+// ---- location
+function locateMe(){wantCenter=true;map.locate({watch:true,enableHighAccuracy:true});say('Finding your location…')}
+map.on('locationfound',e=>{
+  if(locDot)locDot.setLatLng(e.latlng);else locDot=L.circleMarker(e.latlng,{radius:8,color:'#fff',fillColor:'#1f7aec',fillOpacity:1,weight:2}).addTo(map);
+  if(locRing)locRing.setLatLng(e.latlng).setRadius(e.accuracy);else locRing=L.circle(e.latlng,{radius:e.accuracy,color:'#1f7aec',weight:1,opacity:.35,fillOpacity:.08}).addTo(map);
+  if(wantCenter){map.setView(e.latlng,15);wantCenter=false}
+});
+map.on('locationerror',()=>{say('Location unavailable — allow location for this site')});
 
 // ---- import
 function loadFile(file){if(!file)return;const r=new FileReader();r.onload=()=>{
   const d=new DOMParser().parseFromString(r.result,'application/xml');
   let p=[...d.querySelectorAll('trkpt')];if(!p.length)p=[...d.querySelectorAll('rtept')];
   const get=n=>({lat:parseFloat(n.getAttribute('lat')),lon:parseFloat(n.getAttribute('lon'))}),ok=q=>isFinite(q.lat)&&isFinite(q.lon);
-  raw=p.map(get).filter(ok);wpts=[...d.querySelectorAll('wpt')].map(get).filter(ok);
+  const getW=n=>{const q=get(n);q.name=((n.querySelector('name')||{}).textContent||'').trim();return q};
+  raw=p.map(get).filter(ok);
+  wpts=[...d.querySelectorAll('wpt')].map(getW).filter(ok);
+  if(!wpts.length)wpts=p.map(getW).filter(ok);
   if(raw.length<2){say('No track points found in that file');return}
-  name=file.name.replace(/\.gpx$/i,'');cues=[];undos=[];mans=[];$('ttl').textContent=name;
-  setLine(raw);if(markL)markL.remove();$('matchB').disabled=false;render();say(raw.length+' points, '+wpts.length+' waypoints')};r.readAsText(file)}
+  name=file.name.replace(/\.gpx$/i,'');$('ttl').textContent=name;
+  setLine(raw);drawWpts();render();say(raw.length+' points, '+wpts.length+' waypoints')};r.readAsText(file)}
 
-// ---- Valhalla match
-function resample(p,s){const o=[p[0]];let a=0;for(let i=1;i<p.length;i++){a+=hav(p[i-1],p[i]);if(a>=s){o.push(p[i]);a=0}}if(o[o.length-1]!==p[p.length-1])o.push(p[p.length-1]);return o}
-function poly6(s){const o=[];let la=0,lo=0,i=0;while(i<s.length){for(let ax=0;ax<2;ax++){let sh=0,r=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;ax?lo+=d:la+=d}o.push({lat:la/1e6,lon:lo/1e6})}return o}
-function label(m,g){const n=(m.street_names||[]).join('/');if(g==='roundabout')return'Exit '+(m.roundabout_exit_count||'?')+(n?': '+n:'');if(g==='arrive')return'Arrive';if(n)return n;return((m.instruction||'').replace(/\.$/,'').replace(/^.*?\b(?:onto|on|toward|towards|to take the|at)\s+/i,''))||'(unnamed road)'}
-async function runMatch(){
-  const pts=resample(raw,500),chunks=[];let cur=[pts[0]],dist=0;
-  for(let i=1;i<pts.length;i++){dist+=hav(pts[i-1],pts[i]);cur.push(pts[i]);if(dist>=150000||i===pts.length-1){chunks.push(cur);cur=[pts[i]];dist=0}}
-  $('matchB').disabled=true;say('Matching route...');const g=[],cu=[0],ms=[];let c=0;
-  try{for(let k=0;k<chunks.length;k++){if(chunks[k].length<2)continue;
-    const resp=await fetch('https://valhalla1.openstreetmap.de/trace_route',{method:'POST',body:JSON.stringify({shape:chunks[k].map(p=>({lat:+p.lat.toFixed(6),lon:+p.lon.toFixed(6)})),costing:'auto',shape_match:'map_snap',units:'miles',trace_options:{search_radius:45}})});
-    const data=await resp.json();if(!resp.ok||!data.trip)throw new Error(data.error||'no route returned');
-    for(const leg of data.trip.legs){const sh=poly6(leg.shape),li=[];
-      for(const p of sh){if(g.length){const d=hav(g[g.length-1],p);if(d>=.5){c+=d;cu.push(c);g.push(p)}}else g.push(p);li.push(g.length-1)}
-      for(const m of leg.maneuvers){if(k>0&&m.type<4)continue;const gl=VT[m.type],gi=li[Math.min(m.begin_shape_index,li.length-1)];
-        ms.push({emit:!!gl,glyph:gl||'straight',label:label(m,gl||'straight'),full:(m.instruction||'').replace(/\.$/,''),flag:m.type===22,cum:cu[gi],lat:g[gi].lat,lon:g[gi].lon})}}}
-    geom=g;cum=cu;mans=ms;drawLine();wCum();buildCues();say('Matched '+(c/MI).toFixed(1)+' miles')}
-  catch(e){say('Match failed: '+e.message)}$('matchB').disabled=false}
-function buildCues(){cues=[];undos=[];let last=0;
-  for(const m of mans){if(!m.emit)continue;const p=cues[cues.length-1];
-    if(p&&p.glyph!=='depart'&&m.glyph!=='arrive'&&m.cum-p.cum<150){p.sub.push(m.full||m.label);p.flag=p.flag||m.flag;continue}
-    cues.push({glyph:m.glyph,label:m.label,sub:[],note:'',flag:m.flag,cum:m.cum,lat:m.lat,lon:m.lon,d:0})}
-  render();drawMarks()}
-
-// ---- edit
-function rechain(){let l=0;cues.forEach(c=>{c.d=c.cum-l;l=c.cum})}
-function snap(){undos.push(JSON.stringify(cues));if(undos.length>20)undos.shift()}
-function undo(){if(!undos.length)return;cues=JSON.parse(undos.pop());rechain();render();drawMarks()}
-function openCue(i,full){const o=cues[i].open;cues.forEach(c=>c.open=false);cues[i].open=!o;render();if(!o){map.setView([cues[i].lat,cues[i].lon],16);if(full)$('sh').classList.add('full');setTimeout(()=>{map.invalidateSize();const e=document.querySelector('[data-i="'+i+'"]');e&&e.scrollIntoView({block:'nearest'})},250)}}
-function edit(i,k,v){cues[i][k]=v;if(k==='glyph')render();else save()}
-function del(i,toEnd){snap();toEnd?cues.splice(i):cues.splice(i,1);rechain();render();drawMarks()}
+// ---- waypoint list
+function openWpt(i){const w=wpts[i];if(!w)return;map.setView([w.lat,w.lon],15);if(wptMarks[i])wptMarks[i].openPopup()}
 function render(){
-  $('undoB').disabled=!undos.length;$('sendB').disabled=!cues.length;
+  $('routeB').disabled=!wpts.length;
   const L=$('list');
-  if(!cues.length){$('grab').textContent=raw.length?'Ready: tap Build cues':'No route loaded';if(raw.length)L.innerHTML='<div class="empty">'+raw.length+' track points, '+wpts.length+' waypoints.<br>Tap the line on the map to navigate to any spot.</div>';return}
-  const tot=cues[cues.length-1].cum;$('grab').textContent=cues.length+' cues, '+(tot/MI).toFixed(1)+' mi  \u2195';
-  L.innerHTML=cues.map((c,i)=>'<div class="cue'+(c.flag?' chk':'')+(c.glyph==='arrive'?' end':'')+'" data-i="'+i+'"><div class="row" onclick="openCue('+i+')"><div class="mi">'+(c.cum/MI).toFixed(1)+'<small>'+(i?'+'+(c.d/MI).toFixed(2):'')+'</small></div><div><b>'+esc(c.label)+'</b><div class="sub">'+(TURN[c.glyph]||c.glyph)+(c.flag?'  (verify junction)':'')+'</div>'+c.sub.map(s=>'<div class="sub">then '+esc(s)+'</div>').join('')+(c.note?'<div class="nt">'+esc(c.note)+'</div>':'')+'</div><span>'+(c.open?'\u25be':'\u25b8')+'</span></div>'+
-    (c.open?'<div class="ed"><select onchange="edit('+i+',\'glyph\',this.value)">'+Object.keys(TURN).map(k=>'<option value="'+k+'"'+(k===c.glyph?' selected':'')+'>'+TURN[k]+'</option>').join('')+'</select><input value="'+esc(c.label)+'" onchange="edit('+i+',\'label\',this.value)" aria-label="Road"><input value="'+esc(c.note)+'" placeholder="Note (gas, scenic...)" onchange="edit('+i+',\'note\',this.value)"><div class="b"><button onclick="del('+i+')">Delete</button><button onclick="del('+i+',1)">Delete to end</button></div></div>':'')+'</div>').join('');
+  if(!wpts.length){$('grab').textContent=raw.length?'Route loaded — no waypoints':'No route loaded';if(raw.length)L.innerHTML='<div class="empty">'+raw.length+' track points, no waypoints.<br>Tap the line on the map to navigate to any spot.</div>';return}
+  const tot=geom.length?cum[cum.length-1]/MI:0;
+  $('grab').textContent=wpts.length+' waypoints, '+tot.toFixed(1)+' mi  \u2195';
+  L.innerHTML=wpts.map((w,i)=>'<div class="cue"><div class="row" onclick="openWpt('+i+')"><div class="mi">'+(w.cum/MI).toFixed(1)+'<small>'+(i?'+'+((w.cum-wpts[i-1].cum)/MI).toFixed(2):'')+'</small></div><div><b>'+(i+1)+'. '+esc(w.name||'Waypoint '+(i+1))+'</b><div class="sub">'+w.lat.toFixed(5)+', '+w.lon.toFixed(5)+'</div></div><span>\u203a</span></div></div>').join('');
   save()}
-
-// ---- text output
-function wrap(s,w){const o=[];let c='';for(let x of String(s).split(/\s+/).filter(Boolean)){while(x.length>w){if(c){o.push(c);c=''}o.push(x.slice(0,w));x=x.slice(w)}if(!c)c=x;else if((c+' '+x).length<=w)c+=' '+x;else{o.push(c);c=x}}if(c)o.push(c);return o.length?o:['']}
-function buildText(){
-  const W=56,P=tick?4:0,ind=P+6+1+6+1+10+1,rw=W-ind,tot=cues.length?cues[cues.length-1].cum/MI:0,rule='-'.repeat(W),o=[];
-  o.push((name||'Route').toUpperCase(),tot.toFixed(1)+' mi, '+cues.length+' cues',rule,' '.repeat(P)+'MILE'.padStart(6)+' '+'+LEG'.padStart(6)+' '+'TURN'.padEnd(10)+' ROAD',rule);
-  cues.forEach((c,i)=>{const b=wrap(c.label,rw);c.sub.forEach(s=>b.push(...wrap('then '+s,rw)));if(c.flag)b.push('?? verify junction');if(c.note)b.push(...wrap('NOTE: '+c.note,rw));
-    o.push((tick?'[ ] ':'')+(c.cum/MI).toFixed(1).padStart(6)+' '+(i?'+'+(c.d/MI).toFixed(2):'').padStart(6)+' '+(TURN[c.glyph]||c.glyph).padEnd(10)+' '+b[0]);for(let k=1;k<b.length;k++)o.push(' '.repeat(ind)+b[k])});
-  o.push(rule);return o.join('\n')+'\n'}
-function sendM(){modal('<h2>Share cue sheet</h2><button class="pri" onclick="shareT()">Share text</button><button onclick="copyT()">Copy text</button><button onclick="dlT()">Download TXT</button><button onclick="printT()">Print</button><label class="rt"><input type="checkbox" '+(tick?'checked':'')+' onchange="tick=this.checked"><span>Add [ ] tick boxes</span></label><button onclick="routeLinks()">Apple Maps route from waypoints</button><button onclick="closeM()">Close</button>')}
-function shareT(){const t=buildText();navigator.share?navigator.share({title:name,text:t}).catch(()=>{}):copyT()}
-function copyT(){navigator.clipboard.writeText(buildText()).then(()=>say('Copied'),()=>say('Copy blocked: use Share text'))}
-function dlT(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buildText()],{type:'text/plain'}));a.download=(name||'route').replace(/[^\w-]+/g,'_')+'_cues.txt';a.click()}
-function printT(){$('ps').textContent=buildText();window.print()}
 
 // ---- Apple Maps route from file waypoints
 function parts(st){const P=[],N=10,f=p=>p[0].toFixed(6)+','+p[1].toFixed(6);for(let i=0;i<st.length-1;i+=N-1){const s=st.slice(i,i+N);if(s.length<2)break;P.push('https://maps.apple.com/?saddr='+f(s[0])+'&daddr='+s.slice(1).map(f).join('+to:')+'&dirflg=d')}return P}
@@ -157,13 +129,13 @@ function routeLinks(sp,fc){
 
 // ---- saved routes (this device)
 const store=()=>{try{return JSON.parse(localStorage[KEY]||'{}')}catch(e){return{}}};
-function save(){if(!name||!cues.length)return;const s=store();
-  s[name]={t:Date.now(),mi:cues[cues.length-1].cum/MI,g:geom.map(p=>[+p.lat.toFixed(5),+p.lon.toFixed(5)]),w:wpts.map(w=>[w.lat,w.lon]),c:cues.map(c=>({...c,open:false}))};
+function save(){if(!name||!wpts.length)return;const s=store();
+  s[name]={t:Date.now(),mi:geom.length?cum[cum.length-1]/MI:0,g:geom.map(p=>[+p.lat.toFixed(5),+p.lon.toFixed(5)]),w:wpts.map(w=>({lat:w.lat,lon:w.lon,name:w.name||'',cum:w.cum}))};
   try{localStorage[KEY]=JSON.stringify(s)}catch(e){say('Storage full: delete an old route')}}
 function routesM(){const s=store(),k=Object.keys(s).sort((a,b)=>s[b].t-s[a].t);
-  modal('<h2>My routes</h2>'+(k.length?k.map(n=>'<div class="rt"><span><b>'+esc(n)+'</b><br><small class="mut">'+s[n].mi.toFixed(1)+' mi, '+new Date(s[n].t).toLocaleDateString()+'</small></span><button class="pri" data-n="'+esc(n)+'" onclick="openR(this.dataset.n)">Open</button><button data-n="'+esc(n)+'" onclick="delR(this.dataset.n)">Delete</button></div>').join(''):'<p class="mut">Routes you build are saved here automatically on this device.</p>')+'<button onclick="closeM()">Close</button>')}
-function openR(n){const r=store()[n];if(!r)return;name=n;$('ttl').textContent=n;wpts=r.w.map(p=>({lat:p[0],lon:p[1]}));raw=r.g.map(p=>({lat:p[0],lon:p[1]}));undos=[];mans=[];
-  setLine(raw);cues=r.c;$('matchB').disabled=false;closeM();render();drawMarks()}
+  modal('<h2>My routes</h2>'+(k.length?k.map(n=>'<div class="rt"><span><b>'+esc(n)+'</b><br><small class="mut">'+s[n].mi.toFixed(1)+' mi, '+new Date(s[n].t).toLocaleDateString()+'</small></span><button class="pri" data-n="'+esc(n)+'" onclick="openR(this.dataset.n)">Open</button><button data-n="'+esc(n)+'" onclick="delR(this.dataset.n)">Delete</button></div>').join(''):'<p class="mut">Routes you open are saved here automatically on this device.</p>')+'<button onclick="closeM()">Close</button>')}
+function openR(n){const r=store()[n];if(!r)return;name=n;$('ttl').textContent=n;wpts=r.w.map(w=>({lat:w.lat,lon:w.lon,name:w.name||'',cum:w.cum||0}));raw=r.g.map(p=>({lat:p[0],lon:p[1]}));
+  setLine(raw);drawWpts();closeM();render()}
 function delR(n){const s=store();delete s[n];localStorage[KEY]=JSON.stringify(s);routesM()}
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
