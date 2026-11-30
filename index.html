@@ -23,10 +23,12 @@ main{flex:1;position:relative;min-height:0}#map{position:absolute;inset:0}
 #locB{position:absolute;top:12px;right:12px;z-index:900;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink);font-size:20px;box-shadow:0 2px 8px #0005;padding:0;min-height:44px}
 .wpin{background:none;border:0}
 .wpin b{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--hi);color:var(--ink);border:2px solid #fff;font-size:13px;font-weight:700;box-shadow:0 1px 4px #0006}
-.sheet{position:absolute;left:0;right:0;bottom:0;height:42%;background:var(--paper);border-radius:16px 16px 0 0;display:flex;flex-direction:column;z-index:800;box-shadow:0 -4px 16px #0005;transition:height .2s}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:42%;background:var(--paper);border-radius:16px 16px 0 0;display:flex;flex-direction:column;z-index:800;box-shadow:0 -4px 16px #0005;transition:height .2s;overflow:hidden}
 .sheet.full{height:90%}
+.sheet.min{height:42px}
+#grab{touch-action:none;cursor:grab}
 .grab{background:none;color:var(--ink);font-weight:650;width:100%;border-radius:16px 16px 0 0;flex:none}
-.tools{display:flex;gap:8px;padding:0 12px 8px;flex:none}.tools button{flex:1;background:#12161a14;color:var(--ink);min-height:38px;padding:6px}
+.tools{display:flex;gap:8px;padding:0 12px 8px;flex:none}.tools button{flex:1;background:#12161a14;color:var(--ink);min-height:38px;padding:6px}.tools button.hide{flex:0 0 auto}
 #list{flex:1;overflow-y:auto;padding:0 10px calc(env(safe-area-inset-bottom) + 12px);-webkit-overflow-scrolling:touch}
 .empty{text-align:center;color:var(--mut);padding:18px 10px}.empty .btn{margin-top:12px}
 .cue{background:#fff;border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:10px;margin-bottom:7px}
@@ -43,7 +45,7 @@ main{flex:1;position:relative;min-height:0}#map{position:absolute;inset:0}
 <header><h1 id="ttl">Cue Sheet</h1><button onclick="routesM()">Routes</button><button class="pri" onclick="$('f').click()">Open GPX</button><input type="file" id="f" hidden onchange="loadFile(this.files[0]);this.value=''"></header>
 <main><div id="map"></div><button id="locB" onclick="locateMe()" aria-label="Show my location">◎</button>
 <div class="sheet" id="sh"><button class="grab" id="grab" onclick="toggleSheet()">No route loaded</button>
-<div class="tools"><button id="routeB" class="pri" onclick="routeLinks()" disabled>Apple Maps route</button></div>
+<div class="tools"><button id="routeB" class="pri" onclick="routeLinks()" disabled>Apple Maps route</button><button class="hide" onclick="setSheet('min')">Hide</button></div>
 <div id="list"><div class="empty">Open a GPX file from the Files app to begin.<br>Waypoints become your Apple Maps stops.<br><button class="pri" onclick="$('f').click()">Open GPX</button></div></div></div></main>
 <div id="m" hidden onclick="if(event.target===this)closeM()"><div id="mi"></div></div><div class="toast" id="t"></div>
 <script>
@@ -54,7 +56,19 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'
 let name='',raw=[],wpts=[],geom=[],cum=[],map,lineL,markL,pinL,wptMarks=[],locDot,locRing,wantCenter=false,tt;
 function say(m){const t=$('t');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 function modal(h){$('mi').innerHTML=h;$('m').hidden=false}function closeM(){$('m').hidden=true}
-function toggleSheet(){$('sh').classList.toggle('full');setTimeout(()=>map.invalidateSize(),250)}
+let sheetState='peek',dragY=null,dragged=false,suppressClick=false;
+function setSheet(s){sheetState=s;const sh=$('sh');sh.classList.toggle('full',s==='full');sh.classList.toggle('min',s==='min');setTimeout(()=>map.invalidateSize(),250)}
+function toggleSheet(){if(suppressClick){suppressClick=false;return}setSheet(sheetState==='min'?'peek':sheetState==='full'?'peek':'full')}
+(function(){const g=$('grab');
+ g.addEventListener('pointerdown',e=>{dragY=e.clientY;dragged=false});
+ g.addEventListener('pointermove',e=>{if(dragY==null)return;if(Math.abs(e.clientY-dragY)>10)dragged=true});
+ g.addEventListener('pointerup',e=>{if(dragY==null)return;const dy=e.clientY-dragY;dragY=null;
+   if(dragged){suppressClick=true;
+     if(dy>40)setSheet(sheetState==='full'?'peek':'min');
+     else if(dy<-40)setSheet(sheetState==='min'?'peek':'full');}
+ });
+ g.addEventListener('pointercancel',()=>{dragY=null});
+})();
 
 // ---- map
 map=L.map('map',{zoomControl:false}).setView([35.8,-79.0],8);
