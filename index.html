@@ -84,7 +84,7 @@ function drawWpts(){
   });
 }
 function setLine(pts){geom=pts;cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+hav(pts[i-1],pts[i]));drawLine();wCum()}
-function wCum(){wpts.forEach(w=>{let b=1e18,bi=0;geom.forEach((p,i)=>{const d=hav(p,w);if(d<b){b=d;bi=i}});w.cum=cum[bi]||0})}
+function wCum(){let start=0;wpts.forEach(w=>{let b=1e18,bi=start;for(let i=start;i<geom.length;i++){const d=hav(geom[i],w);if(d<b){b=d;bi=i}}w.cum=cum[bi]||0;start=bi})}
 
 // ---- location
 function locateMe(){wantCenter=true;map.locate({watch:true,enableHighAccuracy:true});say('Finding your location…')}
